@@ -1,0 +1,22 @@
+# CI do próprio kit: procura segredo e roda o teste da trava de alvo.
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node --test modelos/alvo.test.mjs
+      - run: "! git ls-files -z '*.md' '*.mdc' | LC_ALL=C.UTF-8 xargs -0 -r grep -nP '[\\x{200B}-\\x{200F}\\x{202A}-\\x{202E}\\x{2060}-\\x{2064}\\x{E0000}-\\x{E007F}]'"
